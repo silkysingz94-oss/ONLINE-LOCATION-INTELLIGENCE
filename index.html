@@ -1,0 +1,1557 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SILKYSINGZ GEOAI | Gambia Online Location Intelligence</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+:root{
+ --red:#ce1126;
+ --blue:#0c1c8c;
+ --green:#3a7728;
+ --ink:#172033;
+ --muted:#64748b;
+ --line:#dbe2ea;
+ --panel:#fff;
+ --bg:#eef2f6;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font:14px/1.45 Inter,Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{
+ height:62px;background:#fff;border-bottom:3px solid var(--red);
+ display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:12px
+}
+.brand{font-weight:850;letter-spacing:.08em}
+.brand small{display:block;font-size:10px;color:var(--muted);letter-spacing:.16em}
+.flag{
+ width:38px;height:22px;
+ background:linear-gradient(to bottom,#ce1126 0 30%,#fff 30% 38%,#0c1c8c 38% 68%,#fff 68% 76%,#3a7728 76%);
+ border:1px solid #ddd
+}
+.workspace{
+ height:calc(100% - 62px);
+ display:grid;
+ grid-template-columns:minmax(275px,22%) minmax(360px,56%) minmax(280px,22%);
+ gap:8px;padding:8px;min-height:0
+}
+.panel{
+ background:var(--panel);border:1px solid var(--line);border-radius:10px;
+ min-height:0;overflow:hidden;display:flex;flex-direction:column
+}
+.scroll{overflow:auto;padding:13px;min-height:0}
+.map-panel{position:relative;min-height:0}
+.map-toolbar{
+ padding:9px 12px;border-bottom:1px solid var(--line);
+ display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:space-between
+}
+#map{position:absolute;inset:52px 0 0 0;min-height:250px;background:#e5eaf0}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px;color:#273449}
+h3{font-size:12px;margin:15px 0 7px;color:#344256;text-transform:uppercase;letter-spacing:.05em}
+label{display:block;font-size:11px;font-weight:750;color:#526176;margin:9px 0 4px}
+input,select,textarea{
+ width:100%;border:1px solid #cbd5e1;border-radius:7px;
+ padding:9px;background:#fff;color:#172033;font:inherit
+}
+textarea{min-height:90px;resize:vertical}
+.row{display:flex;gap:7px}
+.row>*{flex:1;min-width:0}
+button{
+ border:0;border-radius:7px;padding:9px 11px;background:var(--blue);
+ color:#fff;font-weight:750;cursor:pointer;font:inherit;font-size:12px
+}
+button.secondary{background:#e8edf4;color:#263449}
+button.red{background:var(--red)}
+button.green{background:var(--green)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.btnrow button{flex:1}
+.note{font-size:11px;color:var(--muted);line-height:1.5}
+.status{padding:8px 10px;border-radius:7px;background:#f1f5f9;color:#334155;font-size:11px;margin:8px 0;white-space:pre-wrap}
+.status.ok{background:#ecfdf5;color:#166534}
+.status.err{background:#fef2f2;color:#991b1b}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:8px 0}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:9px;background:#fbfcfe}
+.kpi b{display:block;font-size:21px}
+.kpi span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.result-list{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.record{border:1px solid var(--line);border-radius:8px;padding:9px;cursor:pointer;background:#fff}
+.record.active{border-color:var(--blue);box-shadow:0 0 0 2px #0c1c8c18}
+.record strong{font-size:12px;display:block}
+.record small{display:block;color:var(--muted);font-size:10px;margin-top:3px;overflow-wrap:anywhere}
+.pill{display:inline-block;border-radius:20px;padding:2px 7px;background:#edf2f7;color:#475569;font-size:9px;margin:4px 3px 0 0}
+.leaflet-container{font:12px Arial,sans-serif}
+.leaflet-control-attribution{font-size:9px}
+footer{font-size:10px;color:#64748b;padding:8px 0 0;border-top:1px solid var(--line);margin-top:12px}
+
+/* CATEGORY MAP SYMBOLS */
+.category-div-icon{background:transparent;border:0}
+.poi-marker{
+ width:31px;height:31px;
+ border:2px solid #fff;
+ border-radius:50% 50% 50% 5px;
+ background:var(--marker-color);
+ display:flex;align-items:center;justify-content:center;
+ transform:rotate(-45deg);
+ box-shadow:0 2px 6px #0006;
+}
+.poi-marker span{
+ transform:rotate(45deg);
+ color:#fff;
+ font-size:13px;
+ font-weight:900;
+ line-height:1;
+}
+.poi-marker.selected{
+ outline:3px solid #111827;
+ outline-offset:2px;
+}
+.map-legend{
+ position:absolute;
+ z-index:500;
+ right:12px;
+ bottom:24px;
+ max-width:220px;
+ max-height:42%;
+ overflow:auto;
+ background:#fff;
+ border:1px solid #cbd5e1;
+ border-radius:9px;
+ padding:10px 12px;
+ box-shadow:0 2px 9px #0002;
+ font-size:10px;
+}
+.legend-title{
+ font-size:11px;
+ font-weight:850;
+ margin-bottom:7px;
+ text-transform:uppercase;
+ letter-spacing:.05em;
+}
+.legend-item{
+ display:flex;
+ align-items:center;
+ gap:7px;
+ margin:5px 0;
+}
+.legend-symbol{
+ width:20px;height:20px;
+ border-radius:50%;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ color:white;
+ font-weight:900;
+ flex:none;
+}
+.legend-count{margin-left:auto;color:#64748b;font-variant-numeric:tabular-nums}
+.category-tag{
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
+ font-size:10px;
+ font-weight:750;
+}
+.category-dot{
+ width:9px;height:9px;border-radius:50%;
+ display:inline-block;
+}
+@media(max-width:900px){
+ .workspace{height:auto;min-height:calc(100% - 62px);grid-template-columns:1fr}
+ .panel{min-height:330px}
+ .map-panel{height:55vh;min-height:420px}
+ #map{height:auto}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="brand">
+  SILKYSINGZ GEOAI
+  <small>THE GAMBIA | ONLINE LOCATION INTELLIGENCE</small>
+ </div>
+ <div class="flag" title="Flag of The Gambia"></div>
+</header>
+
+<main class="workspace">
+
+<!-- LEFT PANEL -->
+<section class="panel">
+<div class="scroll">
+
+<h2>Online discovery</h2>
+<p class="note">
+Search mapped places in OpenStreetMap or extract location details from a public website.
+Results are candidate records and should be checked before official use.
+</p>
+
+<h3>1. Live OpenStreetMap search</h3>
+
+<label>Search area / town</label>
+<select id="town">
+<option value="13.4549,-16.5790">Banjul / Greater Banjul</option>
+<option value="13.4383,-16.6778">Brikama</option>
+<option value="13.4527,-16.5780">Serekunda</option>
+<option value="13.4317,-16.7550">Gunjur</option>
+<option value="13.5667,-15.6000">Farafenni</option>
+<option value="13.4667,-14.6833">Bansang</option>
+<option value="13.5333,-14.7667">Janjanbureh</option>
+<option value="13.3167,-14.2167">Basse Santa Su</option>
+<option value="13.5000,-16.1000">Kerewan</option>
+<option value="13.3833,-15.3667">Mansakonko</option>
+<option value="13.5667,-14.9000">Kuntaur</option>
+<option value="13.3500,-16.7167">Tanji</option>
+</select>
+
+<div class="row">
+ <div>
+  <label>Search radius (km)</label>
+  <select id="radius">
+   <option>5</option><option selected>10</option>
+   <option>15</option><option>25</option><option>40</option>
+  </select>
+ </div>
+ <div>
+  <label>Category</label>
+  <select id="category">
+   <option value="all">All named places</option>
+   <option value="health">Health facilities</option>
+   <option value="education">Education</option>
+   <option value="financial">Banks / ATMs</option>
+   <option value="food">Food / hospitality</option>
+   <option value="shops">Shops / markets</option>
+   <option value="fuel">Fuel stations</option>
+   <option value="government">Government / public services</option>
+   <option value="tourism">Tourism / accommodation</option>
+   <option value="worship">Places of worship</option>
+   <option value="transport">Transport</option>
+  </select>
+ </div>
+</div>
+
+<button id="osmSearch">Search live locations</button>
+
+<div class="note">
+Queries are sent to the OpenStreetMap Overpass service. Coverage depends on what contributors have mapped.
+</div>
+
+<div id="osmStatus" class="status">
+Ready. Choose a town and category, then search.
+</div>
+
+<h3>2. Extract from a website</h3>
+
+<label>Public website URL</label>
+<input id="siteUrl" type="url" placeholder="https://example.com/locations">
+
+<label>HTML retrieval proxy</label>
+<select id="proxy">
+ <option value="allorigins">AllOrigins raw proxy (default)</option>
+ <option value="codetabs">CodeTabs proxy</option>
+ <option value="direct">Direct fetch (works only if site allows CORS)</option>
+ <option value="custom">Custom proxy URL</option>
+</select>
+
+<div id="customProxyWrap" hidden>
+ <label>Custom proxy URL template (use {url})</label>
+ <input id="customProxy" placeholder="https://your-worker.example.workers.dev/?url={url}">
+</div>
+
+<div class="btnrow">
+ <button id="extractSite" class="green">Fetch & extract locations</button>
+ <button id="clearSite" class="secondary">Clear</button>
+</div>
+
+<div id="siteStatus" class="status">
+Website extraction is subject to website access, CORS and proxy availability.
+</div>
+
+<label>Or paste raw HTML / page source</label>
+<textarea id="htmlInput" placeholder="Paste page source HTML here..."></textarea>
+
+<div class="btnrow">
+ <button id="extractHtml">Extract pasted HTML</button>
+ <button id="loadFile" class="secondary">Load HTML file</button>
+ <input id="fileInput" type="file" accept=".html,.htm,.txt,text/html" hidden>
+</div>
+
+<h3>3. Add a location manually</h3>
+
+<label>Business / facility name</label>
+<input id="manualName" placeholder="Name">
+
+<label>Address / place description</label>
+<input id="manualAddress" placeholder="Street, town, The Gambia">
+
+<label>Category</label>
+<select id="manualCategory">
+ <option value="other">Other / uncategorised</option>
+ <option value="health">Health</option>
+ <option value="education">Education</option>
+ <option value="financial">Financial</option>
+ <option value="food">Food / hospitality</option>
+ <option value="shops">Shops / markets</option>
+ <option value="fuel">Fuel</option>
+ <option value="government">Government</option>
+ <option value="tourism">Tourism</option>
+ <option value="worship">Places of worship</option>
+ <option value="transport">Transport</option>
+</select>
+
+<div class="row">
+ <div><label>Latitude</label><input id="manualLat" placeholder="13.45"></div>
+ <div><label>Longitude</label><input id="manualLon" placeholder="-16.58"></div>
+</div>
+
+<button id="addManual" class="secondary">Add record</button>
+
+</div>
+</section>
+
+<!-- MAP PANEL -->
+<section class="panel map-panel">
+
+<div class="map-toolbar">
+ <strong>THE GAMBIA | LOCATION MAP</strong>
+ <div class="row" style="max-width:360px">
+  <select id="basemap">
+   <option value="osm">OpenStreetMap</option>
+   <option value="esri">Esri Satellite</option>
+   <option value="carto">CARTO Light</option>
+   <option value="topo">OpenTopoMap</option>
+  </select>
+  <button id="fitMap" class="secondary">Fit results</button>
+ </div>
+</div>
+
+<div id="map"></div>
+<div id="mapLegend" class="map-legend"></div>
+
+</section>
+
+<!-- RIGHT PANEL -->
+<section class="panel">
+<div class="scroll">
+
+<h2>Results & validation</h2>
+
+<div class="kpis">
+ <div class="kpi"><b id="totalKpi">0</b><span>Total records</span></div>
+ <div class="kpi"><b id="mappedKpi">0</b><span>With coordinates</span></div>
+ <div class="kpi"><b id="osmKpi">0</b><span>OpenStreetMap</span></div>
+ <div class="kpi"><b id="webKpi">0</b><span>Website extracted</span></div>
+</div>
+
+<label>Filter records</label>
+<input id="filter" placeholder="Search name, address, category...">
+
+<div class="btnrow">
+ <button id="exportGeo" class="secondary">GeoJSON</button>
+ <button id="exportCsv" class="secondary">CSV</button>
+ <button id="exportXlsx" class="secondary">Excel</button>
+</div>
+
+<div class="btnrow">
+ <button id="exportJson" class="secondary">JSON</button>
+ <button id="clearAll" class="red">Clear all</button>
+</div>
+
+<h3>Selected record</h3>
+<div id="editor" class="note">
+Select a record from the list or map to review it.
+</div>
+
+<div class="btnrow">
+ <button id="geocode" class="green" disabled>Find coordinates for selected</button>
+ <button id="deleteSelected" class="red" disabled>Delete</button>
+</div>
+
+<div class="note">
+Geocoding is manual, one selected record at a time. Public Nominatim has strict usage limits.
+</div>
+
+<h3>Location records</h3>
+<div id="records" class="result-list"></div>
+
+<div id="resultStatus" class="status">No records loaded yet.</div>
+
+<footer>
+Produced by Ansu Singhateh<br>
+GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics<br>
+SILKYSINGZ GEOAI • Research and educational use<br>
+Map data © OpenStreetMap contributors
+</footer>
+
+</div>
+</section>
+
+</main>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+const records = [];
+
+let selectedId = null;
+let markerLayer = null;
+let map = null;
+let baseLayer = null;
+
+const boundsGambia = [[13.0,-16.9],[13.9,-13.7]];
+
+/* =====================================================
+   CATEGORY STYLES
+===================================================== */
+
+const CATEGORY_STYLE = {
+ health:{
+  label:'Health facilities',
+  color:'#dc2626',
+  symbol:'✚'
+ },
+ education:{
+  label:'Education',
+  color:'#2563eb',
+  symbol:'E'
+ },
+ financial:{
+  label:'Banks / ATMs',
+  color:'#7c3aed',
+  symbol:'$'
+ },
+ food:{
+  label:'Food / hospitality',
+  color:'#ea580c',
+  symbol:'F'
+ },
+ shops:{
+  label:'Shops / markets',
+  color:'#d97706',
+  symbol:'S'
+ },
+ fuel:{
+  label:'Fuel stations',
+  color:'#0891b2',
+  symbol:'P'
+ },
+ government:{
+  label:'Government / public services',
+  color:'#be185d',
+  symbol:'G'
+ },
+ tourism:{
+  label:'Tourism / accommodation',
+  color:'#16a34a',
+  symbol:'T'
+ },
+ worship:{
+  label:'Places of worship',
+  color:'#a16207',
+  symbol:'W'
+ },
+ transport:{
+  label:'Transport',
+  color:'#475569',
+  symbol:'R'
+ },
+ other:{
+  label:'Other / uncategorised',
+  color:'#64748b',
+  symbol:'•'
+ }
+};
+
+const CATEGORY_OPTIONS = Object.keys(CATEGORY_STYLE);
+
+function categoryStyle(category){
+ const key=normalizeCategory(category);
+ return CATEGORY_STYLE[key] || CATEGORY_STYLE.other;
+}
+
+function normalizeCategory(value,tags={}){
+ const raw=String(value||'').toLowerCase().replace(/[_-]/g,' ');
+ const combined=(raw+' '+Object.values(tags||{}).join(' ')).toLowerCase();
+
+ if(
+  /hospital|clinic|doctor|dentist|pharmacy|healthcare|medical|health centre|health center/.test(combined)
+ ) return 'health';
+
+ if(
+  /school|college|university|kindergarten|education|training centre|training center/.test(combined)
+ ) return 'education';
+
+ if(
+  /bank|atm|finance|financial|bureau de change|microfinance/.test(combined)
+ ) return 'financial';
+
+ if(
+  /restaurant|cafe|fast food|food court|bar|pub|eatery|canteen/.test(combined)
+ ) return 'food';
+
+ if(
+  /supermarket|convenience|marketplace|shop|retail|store|mall|boutique/.test(combined)
+ ) return 'shops';
+
+ if(
+  /fuel|petrol|gas station|filling station/.test(combined)
+ ) return 'fuel';
+
+ if(
+  /government|administrative|police|fire station|post office|townhall|courthouse|embassy/.test(combined)
+ ) return 'government';
+
+ if(
+  /tourism|hotel|guest house|guesthouse|hostel|attraction|museum|camp site|accommodation/.test(combined)
+ ) return 'tourism';
+
+ if(
+  /place of worship|mosque|church|religious|chapel|temple/.test(combined)
+ ) return 'worship';
+
+ if(
+  /transport|bus station|taxi|railway|station|airport|aerodrome|ferry|port/.test(combined)
+ ) return 'transport';
+
+ if(CATEGORY_STYLE[raw]) return raw;
+
+ return 'other';
+}
+
+function createCategoryIcon(category,isSelected=false){
+ const style=categoryStyle(category);
+
+ return L.divIcon({
+  className:'category-div-icon',
+  html:`
+   <div class="poi-marker ${isSelected?'selected':''}"
+        style="--marker-color:${style.color}">
+    <span>${style.symbol}</span>
+   </div>
+  `,
+  iconSize:[34,40],
+  iconAnchor:[17,38],
+  popupAnchor:[0,-34]
+ });
+}
+
+/* =====================================================
+   BASEMAPS AND MAP
+===================================================== */
+
+const baseUrls = {
+ osm:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+ esri:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+ carto:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+ topo:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'
+};
+
+function initMap(){
+ map=L.map('map',{preferCanvas:false}).setView([13.45,-15.5],8);
+ markerLayer=L.layerGroup().addTo(map);
+ setBasemap('osm');
+ L.control.scale({imperial:false}).addTo(map);
+
+ setTimeout(()=>map.invalidateSize(true),250);
+
+ window.addEventListener('resize',()=>{
+  setTimeout(()=>map.invalidateSize(true),100);
+ });
+}
+
+function setBasemap(key){
+ if(baseLayer)map.removeLayer(baseLayer);
+
+ baseLayer=L.tileLayer(baseUrls[key],{
+  maxZoom:key==='topo'?17:19,
+  attribution:
+   key==='esri'?'Tiles © Esri':
+   key==='carto'?'© CARTO':
+   key==='topo'?'© OpenTopoMap (CC-BY-SA)':
+   '© OpenStreetMap contributors',
+  crossOrigin:true
+ });
+
+ baseLayer.on('tileerror',()=>{
+  setStatus('resultStatus',
+   'Some basemap tiles could not be loaded. Check internet access or try another basemap.',
+   'err'
+  );
+ });
+
+ baseLayer.addTo(map);
+}
+
+/* =====================================================
+   GENERAL UTILITIES
+===================================================== */
+
+function setStatus(id,msg,type=''){
+ const el=$(id);
+ el.className='status '+type;
+ el.textContent=msg;
+}
+
+function esc(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ }[c]));
+}
+
+function validCoordinates(lat,lon){
+ const a=Number(lat),b=Number(lon);
+ return Number.isFinite(a)&&Number.isFinite(b)&&
+  Math.abs(a)<=90&&Math.abs(b)<=180;
+}
+
+/* =====================================================
+   RECORD MANAGEMENT
+===================================================== */
+
+function addRecord(r){
+ const name=(r.name||'').trim();
+ if(!name)return false;
+
+ const valid=validCoordinates(r.lat,r.lon);
+ const category=normalizeCategory(r.category||'other',r.tags||{});
+
+ const clean={
+  id:r.id||('rec_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),
+  name,
+  address:r.address||'',
+  phone:r.phone||'',
+  category,
+  source:r.source||'Manual',
+  url:r.url||'',
+  lat:valid?Number(r.lat):null,
+  lon:valid?Number(r.lon):null,
+  verified:!!r.verified,
+  raw:r.raw||''
+ };
+
+ const dupe=records.find(x=>
+  x.name.toLowerCase()===clean.name.toLowerCase()&&
+  (
+   (x.lat===clean.lat&&x.lon===clean.lon)||
+   (!x.lat&&!clean.lat&&x.address.toLowerCase()===clean.address.toLowerCase())
+  )
+ );
+
+ if(dupe){
+  if(!dupe.lat&&clean.lat){
+   dupe.lat=clean.lat;
+   dupe.lon=clean.lon;
+  }
+  if(!dupe.address&&clean.address)dupe.address=clean.address;
+  if(dupe.category==='other'&&clean.category!=='other')dupe.category=clean.category;
+  return false;
+ }
+
+ records.push(clean);
+ return true;
+}
+
+function addMany(items,source){
+ let n=0;
+ items.forEach(x=>{
+  x.source=x.source||source;
+  if(addRecord(x))n++;
+ });
+ refresh();
+
+ setStatus(
+  'resultStatus',
+  `${n} new record(s) added. ${records.length} total; ${records.filter(r=>r.lat!=null).length} have coordinates.`,
+  n?'ok':''
+ );
+}
+
+/* =====================================================
+   DYNAMIC MAP LEGEND
+===================================================== */
+
+function updateLegend(){
+ const mapped=records.filter(r=>r.lat!=null&&r.lon!=null);
+ const counts={};
+
+ mapped.forEach(r=>{
+  const key=normalizeCategory(r.category);
+  counts[key]=(counts[key]||0)+1;
+ });
+
+ const keys=Object.keys(counts).sort((a,b)=>
+  CATEGORY_STYLE[a].label.localeCompare(CATEGORY_STYLE[b].label)
+ );
+
+ if(!keys.length){
+  $('mapLegend').innerHTML=`
+   <div class="legend-title">Map legend</div>
+   <div class="note">No mapped records yet.</div>
+  `;
+  return;
+ }
+
+ $('mapLegend').innerHTML=`
+  <div class="legend-title">Location categories</div>
+  ${keys.map(key=>{
+   const s=CATEGORY_STYLE[key];
+   return `
+    <div class="legend-item">
+     <span class="legend-symbol" style="background:${s.color}">${s.symbol}</span>
+     <span>${esc(s.label)}</span>
+     <span class="legend-count">${counts[key]}</span>
+    </div>
+   `;
+  }).join('')}
+ `;
+}
+
+/* =====================================================
+   REFRESH MAP AND RESULTS
+===================================================== */
+
+function refresh(){
+ markerLayer.clearLayers();
+
+ records.forEach(r=>{
+  if(r.lat==null||r.lon==null)return;
+
+  const style=categoryStyle(r.category);
+
+  const marker=L.marker([r.lat,r.lon],{
+   icon:createCategoryIcon(r.category,r.id===selectedId),
+   title:r.name,
+   riseOnHover:true
+  });
+
+  marker.bindPopup(`
+   <div style="min-width:180px">
+    <b>${esc(r.name)}</b>
+    <div style="margin:5px 0;color:${style.color};font-weight:800">
+     ${esc(style.label)}
+    </div>
+    <div>${esc(r.address)}</div>
+    <div>${esc(r.phone)}</div>
+    <small>${esc(r.source)}${r.verified?' • reviewed':''}</small>
+   </div>
+  `);
+
+  marker.on('click',()=>selectRecord(r.id));
+  marker.addTo(markerLayer);
+ });
+
+ const mapped=records.filter(r=>r.lat!=null).length;
+
+ $('totalKpi').textContent=records.length;
+ $('mappedKpi').textContent=mapped;
+ $('osmKpi').textContent=records.filter(r=>r.source==='OpenStreetMap').length;
+ $('webKpi').textContent=records.filter(r=>r.source==='Website HTML').length;
+
+ renderRecords();
+ updateLegend();
+}
+
+function renderRecords(){
+ const q=$('filter').value.toLowerCase();
+
+ const list=records.filter(r=>
+  (r.name+' '+r.address+' '+r.category+' '+r.source).toLowerCase().includes(q)
+ );
+
+ $('records').innerHTML=list.length?
+  list.map(r=>{
+   const style=categoryStyle(r.category);
+   return `
+    <div class="record ${r.id===selectedId?'active':''}" data-id="${esc(r.id)}">
+     <strong>${esc(r.name)}</strong>
+     <small>${esc(r.address||'Address not supplied')}</small>
+     <span class="pill" style="background:${style.color};color:white">
+      ${esc(style.label)}
+     </span>
+     <span class="pill">${esc(r.source)}</span>
+     <span class="pill">
+      ${r.lat==null?'No coordinates':r.lat.toFixed(5)+', '+r.lon.toFixed(5)}
+     </span>
+     ${r.verified?'<span class="pill">Reviewed</span>':''}
+    </div>
+   `;
+  }).join('')
+  :'<div class="note">No matching records.</div>';
+
+ $('records').querySelectorAll('.record').forEach(el=>{
+  el.addEventListener('click',()=>selectRecord(el.dataset.id));
+ });
+}
+
+/* =====================================================
+   RECORD EDITOR
+===================================================== */
+
+function selectRecord(id){
+ selectedId=id;
+ const r=records.find(x=>x.id===id);
+ if(!r)return;
+
+ const category=normalizeCategory(r.category);
+
+ $('editor').innerHTML=`
+  <label>Name</label>
+  <input id="editName" value="${esc(r.name)}">
+
+  <label>Address</label>
+  <input id="editAddress" value="${esc(r.address)}">
+
+  <label>Phone</label>
+  <input id="editPhone" value="${esc(r.phone)}">
+
+  <label>Category</label>
+  <select id="editCategory">
+   ${CATEGORY_OPTIONS.map(key=>`
+    <option value="${key}" ${category===key?'selected':''}>
+     ${esc(CATEGORY_STYLE[key].label)}
+    </option>
+   `).join('')}
+  </select>
+
+  <div class="row">
+   <div>
+    <label>Latitude</label>
+    <input id="editLat" value="${r.lat??''}">
+   </div>
+   <div>
+    <label>Longitude</label>
+    <input id="editLon" value="${r.lon??''}">
+   </div>
+  </div>
+
+  <label>Source URL</label>
+  <input id="editUrl" value="${esc(r.url)}">
+
+  <label>
+   <input id="editVerified" type="checkbox" style="width:auto" ${r.verified?'checked':''}>
+   Mark reviewed / verified
+  </label>
+
+  <button id="saveEdit" class="green">Save changes</button>
+ `;
+
+ $('saveEdit').onclick=()=>{
+  r.name=$('editName').value.trim()||r.name;
+  r.address=$('editAddress').value.trim();
+  r.phone=$('editPhone').value.trim();
+  r.category=$('editCategory').value;
+
+  const la=parseFloat($('editLat').value);
+  const lo=parseFloat($('editLon').value);
+
+  r.lat=validCoordinates(la,lo)?la:null;
+  r.lon=r.lat==null?null:lo;
+
+  r.url=$('editUrl').value.trim();
+  r.verified=$('editVerified').checked;
+
+  refresh();
+  selectRecord(id);
+ };
+
+ $('geocode').disabled=!r.address&&!r.name;
+ $('deleteSelected').disabled=false;
+
+ if(r.lat!=null){
+  map.setView([r.lat,r.lon],15);
+
+  const m=markerLayer.getLayers().find(x=>
+   x.getLatLng&&
+   Math.abs(x.getLatLng().lat-r.lat)<0.0000001&&
+   Math.abs(x.getLatLng().lng-r.lon)<0.0000001
+  );
+
+  if(m)m.openPopup();
+ }
+
+ renderRecords();
+}
+
+/* =====================================================
+   OPENSTREETMAP CATEGORY SEARCH
+===================================================== */
+
+function categoryQuery(cat,lat,lon,radius){
+ const selectors={
+  all:'[name]',
+  health:'[amenity~"hospital|clinic|doctors|dentist|pharmacy"],[healthcare]',
+  education:'[amenity~"school|college|university|kindergarten"]',
+  financial:'[amenity~"bank|atm"]',
+  food:'[amenity~"restaurant|cafe|fast_food|bar|pub"]',
+  shops:'[shop]',
+  fuel:'[amenity="fuel"]',
+  government:'[office~"government|administrative"],[amenity~"police|fire_station|post_office|townhall"]',
+  tourism:'[tourism]',
+  worship:'[amenity="place_of_worship"]',
+  transport:'[public_transport],[amenity~"bus_station|taxi|ferry_terminal"],[railway=station],[aeroway]'
+ };
+
+ const s=selectors[cat]||'[name]';
+
+ return `
+  [out:json][timeout:35];
+  (
+   node(around:${radius},${lat},${lon})${s};
+   way(around:${radius},${lat},${lon})${s};
+   relation(around:${radius},${lat},${lon})${s};
+  );
+  out center tags 1000;
+ `;
+}
+
+function inferCategory(t){
+ const tags=t||{};
+
+ if(tags.amenity==='fuel')return 'fuel';
+ if(tags.amenity==='place_of_worship')return 'worship';
+ if(tags.amenity==='bank'||tags.amenity==='atm')return 'financial';
+ if(tags.amenity==='school'||tags.amenity==='college'||tags.amenity==='university'||tags.amenity==='kindergarten')return 'education';
+ if(tags.amenity==='hospital'||tags.amenity==='clinic'||tags.amenity==='doctors'||tags.amenity==='dentist'||tags.amenity==='pharmacy')return 'health';
+ if(tags.amenity==='restaurant'||tags.amenity==='cafe'||tags.amenity==='fast_food'||tags.amenity==='bar'||tags.amenity==='pub')return 'food';
+ if(tags.shop)return 'shops';
+ if(tags.tourism)return 'tourism';
+ if(tags.office)return normalizeCategory(tags.office);
+ if(tags.healthcare)return 'health';
+ if(tags.public_transport||tags.railway||tags.aeroway||tags.amenity==='bus_station'||tags.amenity==='taxi')return 'transport';
+
+ return normalizeCategory('',tags);
+}
+
+async function searchOSM(){
+ const [lat,lon]=$('town').value.split(',').map(Number);
+ const radius=Number($('radius').value)*1000;
+ const cat=$('category').value;
+
+ $('osmSearch').disabled=true;
+ setStatus('osmStatus','Querying OpenStreetMap… please wait.');
+
+ const query=categoryQuery(cat,lat,lon,radius);
+ const endpoints=[
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter'
+ ];
+
+ let data=null,last='';
+
+ for(const ep of endpoints){
+  try{
+   const res=await fetch(ep,{
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+    body:'data='+encodeURIComponent(query)
+   });
+
+   if(!res.ok)throw new Error('HTTP '+res.status);
+
+   data=await res.json();
+   break;
+  }catch(e){
+   last=e.message;
+  }
+ }
+
+ $('osmSearch').disabled=false;
+
+ if(!data){
+  setStatus('osmStatus',
+   'Could not retrieve OpenStreetMap results: '+last+
+   '. Try again later or use another connection.','err');
+  return;
+ }
+
+ const found=[];
+
+ (data.elements||[]).forEach(el=>{
+  const t=el.tags||{};
+  const name=t.name||t['name:en']||t.brand||t.operator;
+  if(!name)return;
+
+  const p=el.type==='node'?{lat:el.lat,lon:el.lon}:el.center||{};
+
+  const address=[
+   t['addr:housenumber'],
+   t['addr:street'],
+   t['addr:suburb'],
+   t['addr:city']||t['addr:town']||t['addr:village']
+  ].filter(Boolean).join(', ');
+
+  found.push({
+   name,
+   address,
+   phone:t.phone||t['contact:phone']||'',
+   category:inferCategory(t),
+   lat:p.lat,
+   lon:p.lon,
+   url:t.website||t['contact:website']||'',
+   raw:JSON.stringify({
+    osm_type:el.type,
+    osm_id:el.id,
+    tags:t
+   })
+  });
+ });
+
+ addMany(found,'OpenStreetMap');
+
+ setStatus('osmStatus',
+  `${found.length} named OSM feature(s) returned within ${$('radius').value} km of the selected town. OSM base timestamp: ${data.osm3s?.timestamp_osm_base||'not supplied'}.`,
+  found.length?'ok':''
+ );
+}
+
+/* =====================================================
+   WEBSITE HTML EXTRACTION
+===================================================== */
+
+function textContent(el){
+ return (el?.textContent||'').replace(/\s+/g,' ').trim();
+}
+
+function addressText(x){
+ if(typeof x==='string')return x;
+ if(!x||typeof x!=='object')return '';
+
+ return [
+  x.streetAddress,
+  x.addressLocality,
+  x.addressRegion,
+  x.postalCode,
+  x.addressCountry
+ ].filter(Boolean).join(', ');
+}
+
+function parseJsonLd(doc){
+ const out=[];
+
+ doc.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{
+  try{
+   const walk=o=>{
+    if(Array.isArray(o)){
+     o.forEach(walk);
+     return;
+    }
+
+    if(!o||typeof o!=='object')return;
+
+    const types=[].concat(o['@type']||[]).join(' ');
+    const typeCategory=normalizeCategory(types);
+
+    if(/LocalBusiness|Organization|Store|MedicalClinic|Hospital|Bank|School|Restaurant|Place/i.test(types)||o.address||o.geo){
+     const geo=o.geo||{};
+     const addr=addressText(o.address);
+
+     out.push({
+      name:o.name||o.legalName,
+      address:addr,
+      phone:o.telephone||'',
+      lat:geo.latitude||geo.lat,
+      lon:geo.longitude||geo.lon,
+      url:o.url||'',
+      category:typeCategory
+     });
+    }
+
+    Object.values(o).forEach(v=>{
+     if(v&&typeof v==='object')walk(v);
+    });
+   };
+
+   walk(JSON.parse(s.textContent));
+  }catch(e){}
+ });
+
+ return out;
+}
+
+function parseMicrodata(doc){
+ const out=[];
+
+ doc.querySelectorAll('[itemscope]').forEach(el=>{
+  const type=el.getAttribute('itemtype')||'';
+
+  if(!/LocalBusiness|Organization|Place|PostalAddress|MedicalClinic|Hospital|Bank|School|Restaurant|Store/i.test(type))return;
+
+  const get=p=>{
+   const node=el.querySelector(`[itemprop="${p}"]`);
+   return node?.getAttribute('content')||
+          node?.getAttribute('href')||
+          textContent(node);
+  };
+
+  const addr=el.querySelector('[itemprop="address"]');
+
+  const address=addr?
+   textContent(addr):
+   [
+    get('streetAddress'),
+    get('addressLocality'),
+    get('addressRegion'),
+    get('addressCountry')
+   ].filter(Boolean).join(', ');
+
+  out.push({
+   name:get('name'),
+   address,
+   phone:get('telephone'),
+   lat:get('latitude'),
+   lon:get('longitude'),
+   url:get('url'),
+   category:normalizeCategory(type)
+  });
+ });
+
+ return out;
+}
+
+function parseHtmlCards(doc){
+ const out=[];
+ const seen=new Set();
+
+ const candidates=doc.querySelectorAll(
+  'address,[class*="location" i],[class*="office" i],[class*="branch" i],[class*="contact" i],article,li'
+ );
+
+ candidates.forEach(el=>{
+  if(el.querySelectorAll('address,[class*="location" i]').length>5)return;
+
+  const txt=textContent(el);
+  if(txt.length<12||txt.length>900)return;
+
+  const link=el.querySelector('a[href]');
+  const name=textContent(el.querySelector('h1,h2,h3,h4,strong,b'))||textContent(link);
+
+  if(!name||name.length>120)return;
+
+  const key=(name+'|'+txt).toLowerCase();
+  if(seen.has(key))return;
+  seen.add(key);
+
+  const phone=(txt.match(/(?:\+?220[\s-]?)?(?:\d[\s-]?){7,12}/)||[])[0]||'';
+  const coord=txt.match(/(-?\d{1,2}\.\d{3,})\s*[,/]\s*(-?\d{1,3}\.\d{3,})/);
+
+  const category=normalizeCategory(name+' '+txt);
+
+  out.push({
+   name,
+   address:txt,
+   phone,
+   lat:coord?.[1],
+   lon:coord?.[2],
+   url:link?.href||'',
+   category
+  });
+ });
+
+ return out;
+}
+
+function extractFromHtml(source,url=''){
+ const doc=new DOMParser().parseFromString(source,'text/html');
+
+ let list=[
+  ...parseJsonLd(doc),
+  ...parseMicrodata(doc),
+  ...parseHtmlCards(doc)
+ ];
+
+ const title=textContent(doc.querySelector('title'));
+
+ if(!list.length){
+  const text=doc.body?.innerText||doc.documentElement.textContent||'';
+
+  const phones=[...new Set(
+   text.match(/(?:\+220[\s-]?)?\b\d{7,8}\b/g)||[]
+  )];
+
+  const coords=[
+   ...text.matchAll(/(-?\d{1,2}\.\d{3,})\s*[,/]\s*(-?\d{1,3}\.\d{3,})/g)
+  ];
+
+  if(title){
+   list.push({
+    name:title,
+    address:text.slice(0,600),
+    phone:phones[0]||'',
+    lat:coords[0]?.[1],
+    lon:coords[0]?.[2],
+    category:normalizeCategory(title)
+   });
+  }
+ }
+
+ return list.filter(x=>x.name).map(x=>({
+  ...x,
+  url:x.url||url,
+  source:'Website HTML'
+ }));
+}
+
+async function fetchHtml(url){
+ const mode=$('proxy').value;
+ const encoded=encodeURIComponent(url);
+
+ let target=url;
+
+ if(mode==='allorigins'){
+  target='https://api.allorigins.win/raw?url='+encoded;
+ }
+
+ if(mode==='codetabs'){
+  target='https://api.codetabs.com/v1/proxy?quest='+encoded;
+ }
+
+ if(mode==='custom'){
+  const tpl=$('customProxy').value.trim();
+
+  if(!tpl.includes('{url}')){
+   throw new Error('Custom proxy template must contain {url}.');
+  }
+
+  target=tpl.replace('{url}',encoded);
+ }
+
+ const res=await fetch(target,{method:'GET'});
+
+ if(!res.ok)throw new Error('Fetch failed: HTTP '+res.status);
+
+ const body=await res.text();
+
+ if(!body||body.length<40){
+  throw new Error('The retrieved page is empty or too short.');
+ }
+
+ return body;
+}
+
+async function extractSite(){
+ const url=$('siteUrl').value.trim();
+
+ if(!/^https?:\/\//i.test(url)){
+  setStatus('siteStatus',
+   'Enter a complete URL beginning with https:// or http://.','err');
+  return;
+ }
+
+ $('extractSite').disabled=true;
+ setStatus('siteStatus','Retrieving page HTML…');
+
+ try{
+  const html=await fetchHtml(url);
+  $('htmlInput').value=html;
+
+  const found=extractFromHtml(html,url);
+
+  addMany(found,'Website HTML');
+
+  setStatus('siteStatus',
+   `${found.length} candidate record(s) extracted from ${url}. Check the results.`,
+   found.length?'ok':''
+  );
+
+ }catch(e){
+  setStatus('siteStatus',
+   e.message+' If the site blocks proxies, use its public page source or configure your own server-side proxy.',
+   'err'
+  );
+ }finally{
+  $('extractSite').disabled=false;
+ }
+}
+
+/* =====================================================
+   EXPORT FUNCTIONS
+===================================================== */
+
+function download(name,content,type){
+ const blob=new Blob([content],{type});
+ const a=document.createElement('a');
+ const u=URL.createObjectURL(blob);
+
+ a.href=u;
+ a.download=name;
+ a.click();
+
+ setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+
+function csvCell(v){
+ return '"'+String(v??'').replace(/"/g,'""')+'"';
+}
+
+function exportCsv(){
+ const cols=[
+  'name','address','phone','category','lat','lon','source','url','verified'
+ ];
+
+ download(
+  'Gambia_Locations.csv',
+  [
+   cols.join(','),
+   ...records.map(r=>cols.map(k=>csvCell(r[k])).join(','))
+  ].join('\n'),
+  'text/csv;charset=utf-8'
+ );
+}
+
+function exportGeo(){
+ const features=records.filter(r=>r.lat!=null).map(r=>({
+  type:'Feature',
+  geometry:{
+   type:'Point',
+   coordinates:[r.lon,r.lat]
+  },
+  properties:{
+   name:r.name,
+   address:r.address,
+   phone:r.phone,
+   category:r.category,
+   category_label:categoryStyle(r.category).label,
+   source:r.source,
+   url:r.url,
+   verified:r.verified
+  }
+ }));
+
+ download(
+  'Gambia_Locations.geojson',
+  JSON.stringify({type:'FeatureCollection',features},null,2),
+  'application/geo+json'
+ );
+}
+
+function exportJson(){
+ download(
+  'Gambia_Locations.json',
+  JSON.stringify(records,null,2),
+  'application/json'
+ );
+}
+
+function exportXlsx(){
+ if(!window.XLSX){
+  alert('Excel library did not load. Use CSV instead.');
+  return;
+ }
+
+ const ws=XLSX.utils.json_to_sheet(
+  records.map(({id,raw,...r})=>({
+   ...r,
+   category_label:categoryStyle(r.category).label
+  }))
+ );
+
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,ws,'Locations');
+ XLSX.writeFile(wb,'Gambia_Locations.xlsx');
+}
+
+/* =====================================================
+   GEOCODING
+===================================================== */
+
+async function geocodeSelected(){
+ const r=records.find(x=>x.id===selectedId);
+ if(!r)return;
+
+ const q=[r.address,r.name,'The Gambia'].filter(Boolean).join(', ');
+
+ if(!q){
+  setStatus('resultStatus','No name or address to search.','err');
+  return;
+ }
+
+ $('geocode').disabled=true;
+ setStatus('resultStatus','Searching one selected record…');
+
+ try{
+  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=gm&q='+encodeURIComponent(q);
+
+  const res=await fetch(url);
+  if(!res.ok)throw new Error('HTTP '+res.status);
+
+  const arr=await res.json();
+
+  if(!arr.length)throw new Error('No matching place found.');
+
+  r.lat=Number(arr[0].lat);
+  r.lon=Number(arr[0].lon);
+  r.address=r.address||arr[0].display_name;
+  r.source+=' + Nominatim';
+
+  refresh();
+  selectRecord(r.id);
+
+  setStatus('resultStatus',
+   'Coordinates found. Review the position and mark the record verified only after checking it.',
+   'ok'
+  );
+
+ }catch(e){
+  setStatus('resultStatus','Geocoding failed: '+e.message,'err');
+ }finally{
+  $('geocode').disabled=false;
+ }
+}
+
+/* =====================================================
+   MANUAL LOCATION ENTRY
+===================================================== */
+
+function addManual(){
+ const name=$('manualName').value.trim();
+
+ if(!name){
+  alert('Enter a name.');
+  return;
+ }
+
+ const lat=$('manualLat').value;
+ const lon=$('manualLon').value;
+
+ if((lat||lon)&&!validCoordinates(lat,lon)){
+  alert('Please enter valid latitude and longitude values.');
+  return;
+ }
+
+ addMany([{
+  name,
+  address:$('manualAddress').value.trim(),
+  lat,
+  lon,
+  category:$('manualCategory').value
+ }],'Manual');
+
+ $('manualName').value='';
+ $('manualAddress').value='';
+ $('manualLat').value='';
+ $('manualLon').value='';
+}
+
+/* =====================================================
+   EVENT LISTENERS
+===================================================== */
+
+$('osmSearch').onclick=searchOSM;
+$('extractSite').onclick=extractSite;
+
+$('extractHtml').onclick=()=>{
+ const s=$('htmlInput').value;
+
+ if(!s.trim()){
+  setStatus('siteStatus','Paste HTML first.','err');
+  return;
+ }
+
+ const f=extractFromHtml(s,$('siteUrl').value);
+
+ addMany(f,'Website HTML');
+
+ setStatus('siteStatus',
+  `${f.length} candidate record(s) extracted from pasted HTML.`,
+  f.length?'ok':''
+ );
+};
+
+$('clearSite').onclick=()=>{
+ $('siteUrl').value='';
+ $('htmlInput').value='';
+ setStatus('siteStatus','Website input cleared.');
+};
+
+$('loadFile').onclick=()=>$('fileInput').click();
+
+$('fileInput').onchange=async e=>{
+ const f=e.target.files[0];
+
+ if(f){
+  $('htmlInput').value=await f.text();
+  setStatus('siteStatus',
+   'HTML file loaded. Click “Extract pasted HTML”.',
+   'ok'
+  );
+ }
+};
+
+$('proxy').onchange=()=>{
+ $('customProxyWrap').hidden=$('proxy').value!=='custom';
+};
+
+$('addManual').onclick=addManual;
+$('filter').oninput=renderRecords;
+
+$('basemap').onchange=()=>setBasemap($('basemap').value);
+
+$('fitMap').onclick=()=>{
+ const pts=records.filter(r=>r.lat!=null);
+
+ if(pts.length){
+  map.fitBounds(
+   L.latLngBounds(pts.map(r=>[r.lat,r.lon])).pad(.12)
+  );
+ }else{
+  map.fitBounds(boundsGambia);
+ }
+};
+
+$('exportCsv').onclick=exportCsv;
+$('exportGeo').onclick=exportGeo;
+$('exportJson').onclick=exportJson;
+$('exportXlsx').onclick=exportXlsx;
+$('geocode').onclick=geocodeSelected;
+
+$('deleteSelected').onclick=()=>{
+ const i=records.findIndex(r=>r.id===selectedId);
+
+ if(i>=0)records.splice(i,1);
+
+ selectedId=null;
+
+ $('editor').textContent='Select a record from the list or map to review it.';
+ $('geocode').disabled=true;
+ $('deleteSelected').disabled=true;
+
+ refresh();
+};
+
+$('clearAll').onclick=()=>{
+ if(confirm('Delete all records from this session?')){
+  records.splice(0);
+  selectedId=null;
+
+  $('editor').textContent='Select a record from the list or map to review it.';
+  $('geocode').disabled=true;
+  $('deleteSelected').disabled=true;
+
+  refresh();
+  setStatus('resultStatus','All session records cleared.');
+ }
+};
+
+/* =====================================================
+   START APPLICATION
+===================================================== */
+
+initMap();
+refresh();
+
+})();
+</script>
+</body>
+</html>
